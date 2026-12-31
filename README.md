@@ -85,7 +85,7 @@ Create two Vercel projects from this repository.
 | Project | Root directory | Environment variables |
 |---------|----------------|-----------------------|
 | API     | `backend`      | `DATABASE_URL` (hosted PostgreSQL), `ALLOWED_ORIGINS` (site address) |
-| Site    | `frontend`     | `API_URL` (API address), `GITHUB_URL` (profile address) |
+| Site    | `frontend`     | `API_URL` (API address) |
 
 Migrations run automatically while Vercel builds the API (`vercel-build` script).
 The local database is never used in production.

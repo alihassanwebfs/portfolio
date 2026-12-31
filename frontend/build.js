@@ -14,10 +14,7 @@ if (process.env.VERCEL && !/^https:\/\//.test(apiUrl)) {
   process.exit(1);
 }
 
-const config = {
-  apiUrl: apiUrl || 'http://localhost:4000',
-  githubUrl: (process.env.GITHUB_URL || '').trim(),
-};
+const config = { apiUrl: apiUrl || 'http://localhost:4000' };
 
 fs.rmSync(dist, { recursive: true, force: true });
 fs.cpSync(src, dist, { recursive: true });

@@ -1,16 +1,8 @@
 'use strict';
 
-const { apiUrl, githubUrl } = window.APP_CONFIG;
+const { apiUrl } = window.APP_CONFIG;
 
 document.getElementById('year').textContent = new Date().getFullYear();
-
-// GitHub links appear only once a real profile address is configured.
-if (githubUrl) {
-  document.querySelectorAll('[data-github]').forEach((link) => {
-    link.href = githubUrl;
-    link.closest('[hidden]')?.removeAttribute('hidden');
-  });
-}
 
 /* Mobile navigation */
 const toggle = document.querySelector('.nav-toggle');
