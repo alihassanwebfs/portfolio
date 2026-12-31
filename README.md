@@ -97,3 +97,11 @@ The local database is never used in production.
 - Only listed origins may call the API from a browser.
 - The rate limit is kept per server instance, so it is a basic safeguard, not a
   hard limit on serverless hosting.
+
+## Live chat
+
+Visitors chat through the button on the site. The owner reads and replies at
+`/admin.html`, protected by the `ADMIN_PASSWORD` variable on the API project
+(at least 12 characters). Messages are stored in `chat_conversations` and
+`chat_messages`. Both sides poll for new messages, so no WebSocket server is needed.
+There are no push or email notifications: keep the inbox open to see new chats.

@@ -17,6 +17,7 @@ function loadConfig(env = process.env) {
       .map((origin) => origin.trim().replace(/\/$/, ''))
       .filter(Boolean),
     port: Number(env.PORT) || 4000,
+    adminPassword: env.ADMIN_PASSWORD || '',
     contactLimit: Number(env.CONTACT_LIMIT) || 5,
   };
 }

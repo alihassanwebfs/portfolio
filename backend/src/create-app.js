@@ -4,6 +4,7 @@ const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
 const { contactRouter } = require('./routes/contact');
+const { chatRouter, adminRouter } = require('./routes/chat');
 
 function createApp({ db, config }) {
   const app = express();
@@ -39,6 +40,9 @@ function createApp({ db, config }) {
   });
 
   app.use('/api/contact', contactRouter({ db, limit: config.contactLimit }));
+
+  app.use('/api/chat', chatRouter({ db, config }));
+  app.use('/api/admin', adminRouter({ db, config }));
 
   app.use((req, res) => res.status(404).json({ error: 'Not found.' }));
 
