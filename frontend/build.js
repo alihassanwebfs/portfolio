@@ -8,7 +8,7 @@ const path = require('node:path');
 const src = path.join(__dirname, 'src');
 const dist = path.join(__dirname, 'dist');
 
-const apiUrl = (process.env.API_URL || '').replace(/\/$/, '');
+const apiUrl = (process.env.API_URL || '').trim().replace(/\/$/, '');
 if (process.env.VERCEL && !/^https:\/\//.test(apiUrl)) {
   console.error('Set API_URL to the https address of the deployed API.');
   process.exit(1);
@@ -16,7 +16,7 @@ if (process.env.VERCEL && !/^https:\/\//.test(apiUrl)) {
 
 const config = {
   apiUrl: apiUrl || 'http://localhost:4000',
-  githubUrl: process.env.GITHUB_URL || '',
+  githubUrl: (process.env.GITHUB_URL || '').trim(),
 };
 
 fs.rmSync(dist, { recursive: true, force: true });
