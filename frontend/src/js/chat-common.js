@@ -2,9 +2,9 @@
 
 // Shared by the visitor chat and the owner inbox.
 window.ChatUI = {
-  async request(path, { body, token } = {}) {
+  async request(path, { body, token, method = body ? 'POST' : 'GET' } = {}) {
     const response = await fetch(`${window.APP_CONFIG.apiUrl}/api${path}`, {
-      method: body ? 'POST' : 'GET',
+      method,
       headers: {
         ...(body && { 'Content-Type': 'application/json' }),
         ...(token && { Authorization: `Bearer ${token}` }),

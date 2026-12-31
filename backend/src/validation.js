@@ -30,4 +30,4 @@ function validateContact(body) {
   return { data, errors, valid: Object.keys(errors).length === 0 };
 }
 
-module.exports = { validateContact };
+module.exports = { validateContact, EMAIL_PATTERN };

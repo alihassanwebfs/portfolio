@@ -10,7 +10,7 @@ const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 
 
 http.createServer((req, res) => {
   const { pathname } = new URL(req.url, 'http://localhost');
-  const file = path.join(root, pathname === '/' ? 'index.html' : pathname);
+  const file = path.join(root, { '/': 'index.html', '/admin': 'admin.html' }[pathname] || pathname);
   if (!file.startsWith(root + path.sep)) return res.writeHead(403).end();
   return fs.readFile(file, (error, data) => {
     if (error) return res.writeHead(404).end('Not found');

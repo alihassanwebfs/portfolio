@@ -22,7 +22,7 @@ function createApp({ db, config }) {
     }
     return next();
   });
-  app.use(cors({ origin: config.allowedOrigins, methods: ['GET', 'POST'] }));
+  app.use(cors({ origin: config.allowedOrigins, methods: ['GET', 'POST', 'DELETE'] }));
   app.use(express.json({ limit: '20kb' }));
 
   app.get('/', (req, res) => res.json({ service: 'portfolio-api', health: '/api/health' }));

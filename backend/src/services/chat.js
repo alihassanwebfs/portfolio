@@ -4,13 +4,19 @@ const crypto = require('node:crypto');
 
 const hash = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
-async function createConversation(db, { name, contact }) {
+async function createConversation(db, { name, email, message }) {
   // Only the hash is stored, so a database leak does not expose visitor tokens.
   const token = crypto.randomBytes(32).toString('base64url');
+  // One statement, so a conversation is never saved without its first message.
   const { rows } = await db.query(
-    `INSERT INTO chat_conversations (token_hash, visitor_name, visitor_contact)
-     VALUES ($1, $2, $3) RETURNING id`,
-    [hash(token), name, contact],
+    `WITH c AS (
+       INSERT INTO chat_conversations (token_hash, visitor_name, visitor_email)
+       VALUES ($1, $2, $3) RETURNING id
+     ), m AS (
+       INSERT INTO chat_messages (conversation_id, sender, body) SELECT id, 'visitor', $4 FROM c
+     )
+     SELECT id FROM c`,
+    [hash(token), name, email, message],
   );
   return { id: rows[0].id, token };
 }
@@ -57,7 +63,7 @@ async function countMessages(db, conversationId) {
 
 async function listConversations(db) {
   const { rows } = await db.query(
-    `SELECT c.id, c.visitor_name AS name, c.visitor_contact AS contact, c.last_message_at,
+    `SELECT c.id, c.visitor_name AS name, c.visitor_email AS email, c.last_message_at,
             (SELECT body FROM chat_messages m WHERE m.conversation_id = c.id ORDER BY id DESC LIMIT 1) AS last_body,
             (SELECT count(*)::int FROM chat_messages m
               WHERE m.conversation_id = c.id AND m.sender = 'visitor' AND m.id > c.owner_seen_id) AS unread
@@ -69,6 +75,11 @@ async function listConversations(db) {
   return rows;
 }
 
+async function deleteConversation(db, id) {
+  const { rowCount } = await db.query('DELETE FROM chat_conversations WHERE id = $1', [id]);
+  return rowCount === 1;
+}
+
 async function markSeen(db, conversationId, messageId) {
   await db.query(
     'UPDATE chat_conversations SET owner_seen_id = GREATEST(owner_seen_id, $2) WHERE id = $1',
@@ -77,5 +88,5 @@ async function markSeen(db, conversationId, messageId) {
 }
 
 module.exports = {
-  createConversation, ownsConversation, addMessage, listChatMessages, countMessages, listConversations, markSeen,
+  createConversation, ownsConversation, addMessage, listChatMessages, countMessages, listConversations, markSeen, deleteConversation,
 };

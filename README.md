@@ -101,7 +101,8 @@ The local database is never used in production.
 ## Live chat
 
 Visitors chat through the button on the site. The owner reads and replies at
-`/admin.html`, protected by the `ADMIN_PASSWORD` variable on the API project
-(at least 12 characters). Messages are stored in `chat_conversations` and
+`/admin`, protected by the `ADMIN_USERNAME` and `ADMIN_PASSWORD` variables on
+the API project (password of at least 12 characters). The panel also lists
+contact form messages. Messages are stored in `chat_conversations` and
 `chat_messages`. Both sides poll for new messages, so no WebSocket server is needed.
 There are no push or email notifications: keep the inbox open to see new chats.

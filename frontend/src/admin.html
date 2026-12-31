@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>Chat inbox</title>
+  <title>Admin panel</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/styles.css">
   <script src="js/config.js" defer></script>
@@ -14,7 +14,11 @@
 <body class="inbox-page">
   <main class="container">
     <form id="login" class="card form inbox-login">
-      <h1>Chat inbox</h1>
+      <h1>Admin login</h1>
+      <div class="field">
+        <label for="username">Username</label>
+        <input id="username" name="username" autocomplete="username" autocapitalize="none" required>
+      </div>
       <div class="field">
         <label for="password">Password</label>
         <input id="password" name="password" type="password" autocomplete="current-password" required>
@@ -25,7 +29,11 @@
 
     <div id="inbox" hidden>
       <header class="inbox-head">
-        <h1>Chat inbox</h1>
+        <h1>Admin panel</h1>
+        <nav class="tabs" aria-label="Message type">
+          <button class="button outline" type="button" data-tab="chats" aria-pressed="true">Chats</button>
+          <button class="button outline" type="button" data-tab="forms" aria-pressed="false">Contact form</button>
+        </nav>
         <button id="logout" class="button outline" type="button">Sign out</button>
       </header>
       <div class="inbox">
@@ -34,7 +42,13 @@
           <ul></ul>
         </section>
         <section class="card inbox-thread" aria-label="Messages">
-          <h2 class="thread-title">Select a chat</h2>
+          <div class="thread-head">
+            <div>
+              <h2 class="thread-title">Select a chat</h2>
+              <a class="thread-email" hidden></a>
+            </div>
+            <button class="button outline thread-delete" type="button" hidden>Delete chat</button>
+          </div>
           <div class="chat-log" role="log"></div>
           <form class="chat-send" hidden>
             <label class="sr-only" for="reply">Reply</label>
@@ -44,6 +58,10 @@
           <p class="error thread-error" role="alert"></p>
         </section>
       </div>
+      <section id="forms" class="forms" aria-label="Contact form messages" hidden>
+        <p class="forms-empty">No contact form messages yet.</p>
+        <div class="forms-list"></div>
+      </section>
     </div>
   </main>
 </body>

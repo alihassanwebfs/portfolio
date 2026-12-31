@@ -4,6 +4,8 @@ const crypto = require('node:crypto');
 const express = require('express');
 const { rateLimit } = require('express-rate-limit');
 const chat = require('../services/chat');
+const { listMessages, setMessageStatus, deleteMessage } = require('../services/messages');
+const { EMAIL_PATTERN } = require('../validation');
 
 const SESSION_MS = 12 * 60 * 60 * 1000;
 const MAX_PER_CONVERSATION = 500;
@@ -39,11 +41,14 @@ function chatRouter({ db, config }) {
 
   router.post('/', limiter(config.contactLimit, 15 * 60 * 1000), async (req, res) => {
     const name = text(req.body?.name);
-    const contact = text(req.body?.contact);
-    if (name.length < 2 || name.length > 60 || contact.length > 100) {
-      return res.status(422).json({ error: 'Enter your name (2 to 60 characters).' });
-    }
-    return res.status(201).json(await chat.createConversation(db, { name, contact }));
+    const email = text(req.body?.email);
+    const message = text(req.body?.message);
+    const fields = {};
+    if (name.length < 2 || name.length > 60) fields.name = 'Enter your name (2 to 60 characters).';
+    if (email && (email.length > 100 || !EMAIL_PATTERN.test(email))) fields.email = 'Enter a valid email address or leave it empty.';
+    if (!message || message.length > 1000) fields.message = 'Write a message of up to 1000 characters.';
+    if (Object.keys(fields).length) return res.status(422).json({ error: Object.values(fields)[0], fields });
+    return res.status(201).json(await chat.createConversation(db, { name, email, message }));
   });
 
   async function authorise(req, res, next) {
@@ -73,6 +78,7 @@ function chatRouter({ db, config }) {
 // Owner side: a password login returns a signed token that expires.
 function adminRouter({ db, config }) {
   const router = express.Router();
+  const username = config.adminUsername || '';
   const password = config.adminPassword || '';
   const sign = (expires) => crypto.createHmac('sha256', password).update(String(expires)).digest('base64url');
   const same = (a, b) => crypto.timingSafeEqual(
@@ -82,12 +88,15 @@ function adminRouter({ db, config }) {
 
   router.use((req, res, next) => {
     res.set('Cache-Control', 'no-store');
-    if (password.length < 12) return res.status(503).json({ error: 'The inbox is not configured.' });
+    if (!username || password.length < 12) return res.status(503).json({ error: 'The inbox is not configured.' });
     return next();
   });
 
   router.post('/login', limiter(10, 15 * 60 * 1000, { skipSuccessfulRequests: true }), (req, res) => {
-    if (!same(text(req.body?.password), password)) return res.status(401).json({ error: 'Wrong password.' });
+    // Both are always compared, so timing does not reveal which one was wrong.
+    const nameOk = same(text(req.body?.username), username);
+    const passwordOk = same(text(req.body?.password), password);
+    if (!nameOk || !passwordOk) return res.status(401).json({ error: 'Wrong username or password.' });
     const expires = Date.now() + SESSION_MS;
     return res.json({ token: `${expires}.${sign(expires)}` });
   });
@@ -118,6 +127,26 @@ function adminRouter({ db, config }) {
     const saved = isId(req.params.id) && await chat.addMessage(db, req.params.id, 'owner', body);
     if (!saved) return res.status(404).json({ error: 'Conversation not found.' });
     return res.status(201).json(saved);
+  });
+
+  router.delete('/conversations/:id', async (req, res) => {
+    const deleted = isId(req.params.id) && await chat.deleteConversation(db, req.params.id);
+    return deleted ? res.status(204).end() : res.status(404).json({ error: 'Conversation not found.' });
+  });
+
+  // Messages sent through the contact form.
+  router.get('/messages', async (req, res) => {
+    res.json({ messages: await listMessages(db, 100) });
+  });
+
+  router.post('/messages/:id/read', async (req, res) => {
+    const updated = isId(req.params.id) && await setMessageStatus(db, req.params.id, 'read');
+    return updated ? res.json(updated) : res.status(404).json({ error: 'Message not found.' });
+  });
+
+  router.delete('/messages/:id', async (req, res) => {
+    const deleted = isId(req.params.id) && await deleteMessage(db, req.params.id);
+    return deleted ? res.status(204).end() : res.status(404).json({ error: 'Message not found.' });
   });
 
   return router;

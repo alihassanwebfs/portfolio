@@ -33,4 +33,9 @@ async function setMessageStatus(db, id, status) {
   return rows[0] || null;
 }
 
-module.exports = { createMessage, listMessages, setMessageStatus };
+async function deleteMessage(db, id) {
+  const { rowCount } = await db.query('DELETE FROM contact_messages WHERE id = $1', [id]);
+  return rowCount === 1;
+}
+
+module.exports = { createMessage, listMessages, setMessageStatus, deleteMessage };

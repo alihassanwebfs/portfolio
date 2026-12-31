@@ -247,8 +247,10 @@
         <p>Want to hire me or ask something? Start a chat. Your messages are saved, and you can return in this browser to read my reply.</p>
         <label for="chat-name">Your name</label>
         <input id="chat-name" name="name" required minlength="2" maxlength="60" autocomplete="name">
-        <label for="chat-contact">Phone or email (optional)</label>
-        <input id="chat-contact" name="contact" maxlength="100">
+        <label for="chat-email">Email (optional)</label>
+        <input id="chat-email" name="email" type="email" maxlength="100" autocomplete="email">
+        <label for="chat-first">Message</label>
+        <textarea id="chat-first" name="message" required maxlength="1000" rows="3"></textarea>
         <button class="button primary" type="submit">Start chat</button>
       </form>
       <div class="chat-log" role="log"></div>

@@ -11,20 +11,33 @@
   const sendForm = inbox.querySelector('.chat-send');
   const threadError = inbox.querySelector('.thread-error');
 
+  const emailLink = inbox.querySelector('.thread-email');
+  const removeChat = inbox.querySelector('.thread-delete');
+  const chats = inbox.querySelector('.inbox');
+  const forms = document.getElementById('forms');
+  const formsList = forms.querySelector('.forms-list');
+  const tabs = [...inbox.querySelectorAll('[data-tab]')];
+  const when = (value) => new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+
   let token = sessionStorage.getItem('inbox-token');
   let current = null;
   let timer;
 
+  function closeThread() {
+    current = null;
+    log.replaceChildren();
+    sendForm.hidden = removeChat.hidden = emailLink.hidden = true;
+    title.textContent = 'Select a chat';
+  }
+
   function signOut(message = '') {
     token = null;
-    current = null;
+    closeThread();
+    formsList.replaceChildren();
     sessionStorage.removeItem('inbox-token');
     clearTimeout(timer);
-    log.replaceChildren();
     list.replaceChildren();
-    sendForm.hidden = true;
-    title.textContent = 'Select a chat';
-    document.title = 'Chat inbox';
+    document.title = 'Admin panel';
     inbox.hidden = true;
     login.hidden = false;
     login.querySelector('.error').textContent = message;
@@ -36,10 +49,12 @@
     button.type = 'button';
     button.setAttribute('aria-current', String(conversation.id === current));
     const name = document.createElement('strong');
-    name.textContent = conversation.contact ? `${conversation.name} · ${conversation.contact}` : conversation.name;
+    name.textContent = conversation.name;
+    const meta = document.createElement('small');
+    meta.textContent = [conversation.email, when(conversation.last_message_at)].filter(Boolean).join(' · ');
     const preview = document.createElement('span');
     preview.textContent = conversation.last_body;
-    button.append(name, preview);
+    button.append(name, meta, preview);
     if (conversation.unread && conversation.id !== current) {
       const badge = document.createElement('b');
       badge.className = 'chat-badge';
@@ -48,14 +63,62 @@
     }
     button.addEventListener('click', () => {
       current = conversation.id;
-      title.textContent = name.textContent;
+      title.textContent = conversation.name;
+      emailLink.textContent = conversation.email;
+      emailLink.href = `mailto:${conversation.email}`;
+      emailLink.hidden = !conversation.email;
       log.replaceChildren();
-      sendForm.hidden = false;
+      sendForm.hidden = removeChat.hidden = false;
       refresh();
     });
     row.append(button);
     return row;
   }
+
+  function actionButton(label, action) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'button outline';
+    button.textContent = label;
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      try {
+        await action();
+        await refresh();
+      } catch (problem) {
+        button.disabled = false;
+        threadError.textContent = problem.message;
+      }
+    });
+    return button;
+  }
+
+  function formCard(message) {
+    const card = document.createElement('article');
+    card.className = 'card';
+    const add = (tag, text) => {
+      const element = document.createElement(tag);
+      element.textContent = text;
+      card.append(element);
+      return element;
+    };
+    add('h2', message.subject);
+    add('p', `${message.name} · ${when(message.created_at)}${message.status === 'new' ? ' · NEW' : ''}`).className = 'meta';
+    add('p', message.message).className = 'form-body';
+    const reply = add('a', `Reply by email to ${message.email}`);
+    reply.href = `mailto:${message.email}?subject=${encodeURIComponent(`Re: ${message.subject}`)}`;
+    const actions = add('div', '');
+    actions.className = 'actions';
+    if (message.status === 'new') {
+      actions.append(actionButton('Mark as read', () => request(`/admin/messages/${message.id}/read`, { token, body: {} })));
+    }
+    actions.append(actionButton('Delete', async () => {
+      if (confirm('Delete this message permanently?')) await request(`/admin/messages/${message.id}`, { token, method: 'DELETE' });
+    }));
+    return card;
+  }
+
+  let formsShown = '';
 
   async function refresh() {
     try {
@@ -68,7 +131,18 @@
       empty.hidden = conversations.length > 0;
       list.replaceChildren(...conversations.map(item));
       const unread = conversations.reduce((sum, c) => sum + (c.id === current ? 0 : c.unread), 0);
-      document.title = unread ? `(${unread}) Chat inbox` : 'Chat inbox';
+      const { messages: submissions } = await request('/admin/messages', { token });
+      const fresh = submissions.filter((m) => m.status === 'new').length;
+      // Redraw only on change, so buttons keep focus between polls.
+      const signature = JSON.stringify(submissions.map((m) => [m.id, m.status]));
+      if (signature !== formsShown) {
+        formsShown = signature;
+        formsList.replaceChildren(...submissions.map(formCard));
+        forms.querySelector('.forms-empty').hidden = submissions.length > 0;
+      }
+      tabs[1].textContent = fresh ? `Contact form (${fresh})` : 'Contact form';
+      tabs[0].textContent = unread ? `Chats (${unread})` : 'Chats';
+      document.title = unread + fresh ? `(${unread + fresh}) Admin panel` : 'Admin panel';
       threadError.textContent = '';
     } catch (problem) {
       if (problem.status === 401) signOut(problem.message);
@@ -85,6 +159,7 @@
 
   function open() {
     login.hidden = true;
+    formsShown = '';
     inbox.hidden = false;
     poll();
   }
@@ -94,7 +169,7 @@
     const output = login.querySelector('.error');
     output.textContent = '';
     try {
-      ({ token } = await request('/admin/login', { body: { password: login.elements.password.value } }));
+      ({ token } = await request('/admin/login', { body: { username: login.elements.username.value, password: login.elements.password.value } }));
       sessionStorage.setItem('inbox-token', token);
       login.reset();
       open();
@@ -121,6 +196,23 @@
       input.focus();
     }
   });
+
+  removeChat.addEventListener('click', async () => {
+    if (!confirm('Delete this whole conversation permanently?')) return;
+    try {
+      await request(`/admin/conversations/${current}`, { token, method: 'DELETE' });
+      closeThread();
+      await refresh();
+    } catch (problem) {
+      threadError.textContent = problem.message;
+    }
+  });
+
+  tabs.forEach((tab) => tab.addEventListener('click', () => {
+    tabs.forEach((other) => other.setAttribute('aria-pressed', String(other === tab)));
+    chats.hidden = tab.dataset.tab !== 'chats';
+    forms.hidden = tab.dataset.tab !== 'forms';
+  }));
 
   document.getElementById('logout').addEventListener('click', () => signOut());
   if (token) open();

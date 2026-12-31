@@ -25,7 +25,7 @@ describe('live chat API', { skip: !url && 'TEST_DATABASE_URL is not set' }, () =
     db = createPool(url);
     await migrate(db);
     await db.query('TRUNCATE chat_conversations, chat_messages RESTART IDENTITY');
-    server = createApp({ db, config: { allowedOrigins: [], contactLimit: 100, adminPassword: PASSWORD } }).listen(0);
+    server = createApp({ db, config: { allowedOrigins: [], contactLimit: 100, adminUsername: 'owner', adminPassword: PASSWORD } }).listen(0);
     await new Promise((resolve) => server.once('listening', resolve));
     base = `http://127.0.0.1:${server.address().port}`;
   });
@@ -36,13 +36,14 @@ describe('live chat API', { skip: !url && 'TEST_DATABASE_URL is not set' }, () =
   });
 
   test('visitor and owner exchange saved messages', async () => {
-    const visitor = await (await call('/chat', { body: { name: 'Client', contact: '0300' } })).json();
+    const visitor = await (await call('/chat', { body: { name: 'Client', email: 'c@example.com', message: 'Hello' } })).json();
     const path = `/chat/${visitor.id}/messages`;
     assert.equal((await call(path, { token: visitor.token, body: { body: 'I want to hire you' } })).status, 201);
 
-    const { token } = await (await call('/admin/login', { body: { password: PASSWORD } })).json();
+    const { token } = await (await call('/admin/login', { body: { username: 'owner', password: PASSWORD } })).json();
     let list = (await (await call('/admin/conversations', { token })).json()).conversations;
-    assert.equal(list[0].unread, 1);
+    assert.equal(list[0].unread, 2);
+    assert.equal(list[0].email, 'c@example.com');
     assert.equal(list[0].name, 'Client');
 
     await call(`/admin/conversations/${visitor.id}/messages`, { token });
@@ -52,29 +53,48 @@ describe('live chat API', { skip: !url && 'TEST_DATABASE_URL is not set' }, () =
     const reply = await call(`/admin/conversations/${visitor.id}/messages`, { token, body: { body: 'Sure' } });
     assert.equal(reply.status, 201);
     const { messages } = await (await call(path, { token: visitor.token })).json();
-    assert.deepEqual(messages.map((m) => [m.sender, m.body]), [['visitor', 'I want to hire you'], ['owner', 'Sure']]);
+    assert.deepEqual(messages.map((m) => [m.sender, m.body]), [['visitor', 'Hello'], ['visitor', 'I want to hire you'], ['owner', 'Sure']]);
     const newer = await (await call(`${path}?after=${messages[0].id}`, { token: visitor.token })).json();
-    assert.equal(newer.messages.length, 1);
+    assert.equal(newer.messages.length, 2);
   });
 
   test('a visitor cannot open someone else\'s chat', async () => {
-    const first = await (await call('/chat', { body: { name: 'First' } })).json();
-    const second = await (await call('/chat', { body: { name: 'Second' } })).json();
+    const first = await (await call('/chat', { body: { name: 'First', message: 'one' } })).json();
+    const second = await (await call('/chat', { body: { name: 'Second', message: 'two' } })).json();
     assert.equal((await call(`/chat/${first.id}/messages`, { token: second.token })).status, 404);
     assert.equal((await call(`/chat/${first.id}/messages`)).status, 404);
     assert.equal((await call('/admin/conversations', { token: second.token })).status, 401);
   });
 
   test('the inbox rejects wrong passwords and forged or expired tokens', async () => {
-    assert.equal((await call('/admin/login', { body: { password: 'wrong' } })).status, 401);
-    assert.equal((await call('/admin/conversations')).status, 401);
+    assert.equal((await call('/admin/login', { body: { username: 'owner', password: 'wrong' } })).status, 401);
+    assert.equal((await call('/admin/login', { body: { username: 'other', password: PASSWORD } })).status, 401);
+    for (const path of ['/admin/conversations', '/admin/messages']) assert.equal((await call(path)).status, 401);
     assert.equal((await call('/admin/conversations', { token: `${Date.now() + 100000}.forged` })).status, 401);
     assert.equal((await call('/admin/conversations', { token: '1.anything' })).status, 401);
   });
 
+  test('the owner manages contact form messages and deletes chats', async () => {
+    const { token } = await (await call('/admin/login', { body: { username: 'owner', password: PASSWORD } })).json();
+    const del = (path) => fetch(`${base}/api${path}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+    const { rows } = await db.query(
+      "INSERT INTO contact_messages (name, email, subject, message) VALUES ('Form', 'f@example.com', 'Subject', 'A long enough message') RETURNING id",
+    );
+    const { messages } = await (await call('/admin/messages', { token })).json();
+    assert.ok(messages.some((m) => m.name === 'Form' && m.status === 'new'));
+    assert.equal((await call(`/admin/messages/${rows[0].id}/read`, { token, body: {} })).status, 200);
+    assert.equal((await del(`/admin/messages/${rows[0].id}`)).status, 204);
+
+    const v = await (await call('/chat', { body: { name: 'Temporary', message: 'bye' } })).json();
+    assert.equal((await del(`/admin/conversations/${v.id}`)).status, 204);
+    assert.equal((await call(`/chat/${v.id}/messages`, { token: v.token })).status, 404);
+  });
+
   test('empty and oversized input is refused', async () => {
-    assert.equal((await call('/chat', { body: { name: 'a' } })).status, 422);
-    const v = await (await call('/chat', { body: { name: 'Valid' } })).json();
+    for (const bad of [{ name: 'a', message: 'hi' }, { name: 'Valid' }, { name: 'Valid', message: 'hi', email: 'nope' }]) {
+      assert.equal((await call('/chat', { body: bad })).status, 422);
+    }
+    const v = await (await call('/chat', { body: { name: 'Valid', message: 'hi' } })).json();
     for (const body of ['   ', 'x'.repeat(1001)]) {
       assert.equal((await call(`/chat/${v.id}/messages`, { token: v.token, body: { body } })).status, 422);
     }
