@@ -4,11 +4,14 @@ const crypto = require('node:crypto');
 const express = require('express');
 const { rateLimit } = require('express-rate-limit');
 const chat = require('../services/chat');
+const social = require('../services/social');
 const { listMessages, setMessageStatus, deleteMessage } = require('../services/messages');
 const { EMAIL_PATTERN } = require('../validation');
 
 const SESSION_MS = 12 * 60 * 60 * 1000;
 const MAX_PER_CONVERSATION = 500;
+const MAX_STORIES = 10;
+const isJpeg = (data) => Buffer.isBuffer(data) && data.length > 100 && data.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]));
 
 // Trimmed string without NUL characters, or '' when it is not a string.
 const text = (value) => (typeof value === 'string' ? value.replaceAll('\u0000', '').trim() : '');
@@ -60,7 +63,17 @@ function chatRouter({ db, config }) {
   }
 
   router.get('/:id/messages', authorise, async (req, res) => {
-    res.json({ messages: await chat.listChatMessages(db, req.params.id, after(req)) });
+    const { id } = req.params;
+    const messages = await chat.listChatMessages(db, id, after(req));
+    // "seen" is the newest message the visitor has actually had on screen.
+    if (isId(req.query.seen)) await chat.markVisitorSeen(db, id, req.query.seen);
+    res.json({ messages, ...await chat.conversationState(db, id) });
+  });
+
+  router.post('/:id/messages/:message/like', limiter(60, 60 * 1000), authorise, async (req, res) => {
+    const { id, message } = req.params;
+    const done = isId(message) && await chat.setLike(db, id, message, 'visitor', req.body?.liked === true);
+    return done ? res.status(204).end() : res.status(404).json({ error: 'Message not found.' });
   });
 
   router.post('/:id/messages', limiter(20, 60 * 1000), authorise, async (req, res) => {
@@ -110,6 +123,8 @@ function adminRouter({ db, config }) {
   });
 
   router.get('/conversations', async (req, res) => {
+    // Only an inbox that is on screen counts as "online".
+    if (req.query.active === '1') await social.touchPresence(db);
     res.json({ conversations: await chat.listConversations(db) });
   });
 
@@ -117,8 +132,37 @@ function adminRouter({ db, config }) {
     const { id } = req.params;
     if (!isId(id)) return res.status(404).json({ error: 'Conversation not found.' });
     const messages = await chat.listChatMessages(db, id, after(req));
-    if (messages.length) await chat.markSeen(db, id, messages.at(-1).id);
-    return res.json({ messages });
+    if (req.query.seen === '1' && messages.length) await chat.markSeen(db, id, messages.at(-1).id);
+    return res.json({ messages, ...await chat.conversationState(db, id) });
+  });
+
+  router.post('/conversations/:id/messages/:message/like', async (req, res) => {
+    const { id, message } = req.params;
+    const done = isId(id) && isId(message) && await chat.setLike(db, id, message, 'owner', req.body?.liked === true);
+    return done ? res.status(204).end() : res.status(404).json({ error: 'Message not found.' });
+  });
+
+  router.post('/offline', async (req, res) => {
+    await social.goOffline(db);
+    res.status(204).end();
+  });
+
+  router.get('/stories', async (req, res) => {
+    res.json({ stories: await social.listStories(db) });
+  });
+
+  // The browser shrinks the picture and sends it as a JPEG.
+  router.post('/stories', express.raw({ type: 'image/jpeg', limit: '1mb' }), async (req, res) => {
+    if (!isJpeg(req.body)) return res.status(422).json({ error: 'Choose a picture file.' });
+    if ((await social.listStories(db)).length >= MAX_STORIES) {
+      return res.status(429).json({ error: `You already have ${MAX_STORIES} stories. Delete one first.` });
+    }
+    return res.status(201).json(await social.addStory(db, req.body));
+  });
+
+  router.delete('/stories/:id', async (req, res) => {
+    const deleted = isId(req.params.id) && await social.deleteStory(db, req.params.id);
+    return deleted ? res.status(204).end() : res.status(404).json({ error: 'Story not found.' });
   });
 
   router.post('/conversations/:id/messages', async (req, res) => {

@@ -1,7 +1,8 @@
 'use strict';
 
 (() => {
-  const { request, append, lastId } = window.ChatUI;
+  const UI = window.ChatUI;
+  const { request, lastId } = UI;
   const KEY = 'portfolio-chat';
   const root = document.getElementById('chat');
   const toggle = root.querySelector('.chat-toggle');
@@ -16,6 +17,32 @@
   let session = JSON.parse(localStorage.getItem(KEY) || 'null');
   let seen = session?.seen || 0;
   let timer;
+  let statusAt = 0;
+  let stories = [];
+
+  /* Owner's online status and stories */
+  async function status() {
+    statusAt = Date.now();
+    try {
+      const result = await request('/status');
+      stories = result.stories;
+      root.classList.toggle('online', result.online);
+      root.querySelector('.chat-activity').textContent = UI.activity(result);
+      document.querySelectorAll('.story-ring').forEach((ring) => ring.classList.toggle('has-story', stories.length > 0));
+      const pill = document.querySelector('.story-pill');
+      pill.hidden = stories.length === 0;
+      if (stories.length) pill.querySelector('img').src = window.Stories.url(stories.at(-1));
+    } catch {
+      // Status is a nicety; the chat still works without it.
+    }
+  }
+
+  document.querySelectorAll('[data-my-story]').forEach((button) => {
+    button.addEventListener('click', () => {
+      if (stories.length) window.Stories.open(stories);
+      else if (button.closest('.site-header')) scrollTo({ top: 0 });
+    });
+  });
 
   function show() {
     startForm.hidden = Boolean(session);
@@ -29,8 +56,10 @@
   async function refresh() {
     if (!session) return;
     try {
-      const { messages } = await request(`/chat/${session.id}/messages?after=${lastId(log)}`, session);
-      append(log, messages, 'visitor');
+      const read = panel.hidden || document.hidden ? '' : `&seen=${lastId(log)}`;
+      const result = await request(`/chat/${session.id}/messages?after=${lastId(log)}${read}`, session);
+      UI.append(log, result.messages, 'visitor');
+      UI.mark(log, result, 'visitor');
       const replies = [...log.querySelectorAll('.theirs')].filter((b) => Number(b.dataset.id) > Number(seen));
       if (!panel.hidden) {
         seen = lastId(log);
@@ -55,7 +84,10 @@
   function schedule() {
     clearTimeout(timer);
     timer = setTimeout(async () => {
-      if (!document.hidden) await refresh();
+      if (!document.hidden) {
+        await refresh();
+        if (Date.now() - statusAt > (panel.hidden ? 90000 : 15000)) await status();
+      }
       schedule();
     }, panel.hidden ? 30000 : 4000);
   }
@@ -65,6 +97,7 @@
     toggle.setAttribute('aria-expanded', String(open));
     if (open) {
       refresh();
+      status();
       (session ? sendForm.elements.body : startForm.elements.name).focus();
     } else {
       toggle.focus();
@@ -76,6 +109,11 @@
   root.querySelector('.chat-close').addEventListener('click', () => setOpen(false));
   panel.addEventListener('keydown', (event) => event.key === 'Escape' && setOpen(false));
 
+  UI.likes(log, (id, liked) => {
+    request(`/chat/${session.id}/messages/${id}/like`, { token: session.token, body: { liked } })
+      .catch((problem) => { error.textContent = problem.message; });
+  });
+
   startForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     const button = startForm.querySelector('button');
@@ -85,6 +123,7 @@
       session = await request('/chat', { body: Object.fromEntries(new FormData(startForm)) });
       save();
       show();
+      await refresh();
       sendForm.elements.body.focus();
     } catch (problem) {
       error.textContent = problem.message;
@@ -116,6 +155,7 @@
 
   root.hidden = false;
   show();
+  status();
   refresh();
   schedule();
 })();

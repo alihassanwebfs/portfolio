@@ -4,6 +4,7 @@ const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
 const { contactRouter } = require('./routes/contact');
+const { publicRouter } = require('./routes/public');
 const { chatRouter, adminRouter } = require('./routes/chat');
 
 function createApp({ db, config }) {
@@ -39,6 +40,7 @@ function createApp({ db, config }) {
     }
   });
 
+  app.use('/api', publicRouter({ db }));
   app.use('/api/contact', contactRouter({ db, limit: config.contactLimit }));
 
   app.use('/api/chat', chatRouter({ db, config }));

@@ -106,3 +106,10 @@ the API project (password of at least 12 characters). The panel also lists
 contact form messages. Messages are stored in `chat_conversations` and
 `chat_messages`. Both sides poll for new messages, so no WebSocket server is needed.
 There are no push or email notifications: keep the inbox open to see new chats.
+
+## Inbox features
+
+The admin panel at `/admin` works like a direct-message app: likes (double-tap),
+"Seen" receipts, an online status shown to visitors while the panel is on screen,
+and photo stories that visitors can view for 24 hours. Pictures are resized in
+the browser and stored in the database (up to 10 live stories).

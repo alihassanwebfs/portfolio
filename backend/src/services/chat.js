@@ -64,6 +64,7 @@ async function countMessages(db, conversationId) {
 async function listConversations(db) {
   const { rows } = await db.query(
     `SELECT c.id, c.visitor_name AS name, c.visitor_email AS email, c.last_message_at,
+            c.created_at,
             (SELECT body FROM chat_messages m WHERE m.conversation_id = c.id ORDER BY id DESC LIMIT 1) AS last_body,
             (SELECT count(*)::int FROM chat_messages m
               WHERE m.conversation_id = c.id AND m.sender = 'visitor' AND m.id > c.owner_seen_id) AS unread
@@ -80,6 +81,39 @@ async function deleteConversation(db, id) {
   return rowCount === 1;
 }
 
+// Likes and read receipts change on old messages, so they are sent separately.
+async function conversationState(db, id) {
+  const [seen, liked] = await Promise.all([
+    db.query('SELECT owner_seen_id, visitor_seen_id FROM chat_conversations WHERE id = $1', [id]),
+    db.query(
+      'SELECT id, liked_by_owner, liked_by_visitor FROM chat_messages WHERE conversation_id = $1 AND (liked_by_owner OR liked_by_visitor)',
+      [id],
+    ),
+  ]);
+  return {
+    ownerSeen: seen.rows[0]?.owner_seen_id || 0,
+    visitorSeen: seen.rows[0]?.visitor_seen_id || 0,
+    likes: liked.rows.map((row) => ({ id: row.id, owner: row.liked_by_owner, visitor: row.liked_by_visitor })),
+  };
+}
+
+async function setLike(db, conversationId, messageId, who, liked) {
+  // The column name comes from this fixed pair, never from the request.
+  const column = who === 'owner' ? 'liked_by_owner' : 'liked_by_visitor';
+  const { rowCount } = await db.query(
+    `UPDATE chat_messages SET ${column} = $3 WHERE id = $2 AND conversation_id = $1`,
+    [conversationId, messageId, liked],
+  );
+  return rowCount === 1;
+}
+
+async function markVisitorSeen(db, conversationId, messageId) {
+  await db.query(
+    'UPDATE chat_conversations SET visitor_seen_id = GREATEST(visitor_seen_id, $2) WHERE id = $1',
+    [conversationId, messageId],
+  );
+}
+
 async function markSeen(db, conversationId, messageId) {
   await db.query(
     'UPDATE chat_conversations SET owner_seen_id = GREATEST(owner_seen_id, $2) WHERE id = $1',
@@ -88,5 +122,5 @@ async function markSeen(db, conversationId, messageId) {
 }
 
 module.exports = {
-  createConversation, ownsConversation, addMessage, listChatMessages, countMessages, listConversations, markSeen, deleteConversation,
+  createConversation, ownsConversation, addMessage, listChatMessages, countMessages, listConversations, markSeen, deleteConversation, conversationState, setLike, markVisitorSeen,
 };

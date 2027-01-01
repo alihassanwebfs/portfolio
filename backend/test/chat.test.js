@@ -46,7 +46,7 @@ describe('live chat API', { skip: !url && 'TEST_DATABASE_URL is not set' }, () =
     assert.equal(list[0].email, 'c@example.com');
     assert.equal(list[0].name, 'Client');
 
-    await call(`/admin/conversations/${visitor.id}/messages`, { token });
+    await call(`/admin/conversations/${visitor.id}/messages?seen=1`, { token });
     list = (await (await call('/admin/conversations', { token })).json()).conversations;
     assert.equal(list[0].unread, 0);
 
@@ -88,6 +88,57 @@ describe('live chat API', { skip: !url && 'TEST_DATABASE_URL is not set' }, () =
     const v = await (await call('/chat', { body: { name: 'Temporary', message: 'bye' } })).json();
     assert.equal((await del(`/admin/conversations/${v.id}`)).status, 204);
     assert.equal((await call(`/chat/${v.id}/messages`, { token: v.token })).status, 404);
+  });
+
+  test('read receipts and likes reach both sides', async () => {
+    const { token } = await (await call('/admin/login', { body: { username: 'owner', password: PASSWORD } })).json();
+    const v = await (await call('/chat', { body: { name: 'Liker', message: 'hello' } })).json();
+    const path = `/chat/${v.id}/messages`;
+    const admin = `/admin/conversations/${v.id}/messages`;
+
+    let state = await (await call(path, { token: v.token })).json();
+    assert.equal(Number(state.ownerSeen), 0);
+    const first = state.messages[0].id;
+    await call(`${admin}?seen=1`, { token });
+    assert.equal((await call(`${admin}/${first}/like`, { token, body: { liked: true } })).status, 204);
+    state = await (await call(`${path}?after=${first}`, { token: v.token })).json();
+    assert.equal(state.ownerSeen, first);
+    assert.deepEqual(state.likes, [{ id: first, owner: true, visitor: false }]);
+
+    const reply = await (await call(admin, { token, body: { body: 'hi back' } })).json();
+    await call(`${path}?seen=${reply.id}`, { token: v.token });
+    assert.equal((await call(`${path}/${reply.id}/like`, { token: v.token, body: { liked: true } })).status, 204);
+    state = await (await call(admin, { token })).json();
+    assert.equal(state.visitorSeen, reply.id);
+    assert.ok(state.likes.some((l) => l.id === reply.id && l.visitor));
+    assert.equal((await call(`${path}/999999/like`, { token: v.token, body: { liked: true } })).status, 404);
+  });
+
+  test('online status and 24-hour stories', async () => {
+    const { token } = await (await call('/admin/login', { body: { username: 'owner', password: PASSWORD } })).json();
+    await db.query('TRUNCATE stories, owner_presence');
+    assert.equal((await (await call('/status')).json()).online, false);
+    await call('/admin/conversations?active=1', { token });
+    assert.equal((await (await call('/status')).json()).online, true);
+    await call('/admin/offline', { token, body: {} });
+    assert.equal((await (await call('/status')).json()).online, false);
+
+    const upload = (data, auth = token) => fetch(`${base}/api/admin/stories`, {
+      method: 'POST', headers: { 'Content-Type': 'image/jpeg', Authorization: `Bearer ${auth}` }, body: data,
+    });
+    const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200, 1)]);
+    assert.equal((await upload(jpeg, 'wrong')).status, 401);
+    assert.equal((await upload(Buffer.alloc(300, 2))).status, 422);
+    const story = await (await upload(jpeg)).json();
+    assert.equal(Math.round((new Date(story.expires_at) - new Date(story.created_at)) / 3600000), 24);
+
+    const image = await call(`/stories/${story.id}/image`);
+    assert.equal(image.headers.get('cross-origin-resource-policy'), 'cross-origin');
+    assert.deepEqual(Buffer.from(await image.arrayBuffer()), jpeg);
+
+    await db.query("UPDATE stories SET expires_at = now() - interval '1 second'");
+    assert.equal((await (await call('/status')).json()).stories.length, 0);
+    assert.equal((await call(`/stories/${story.id}/image`)).status, 404);
   });
 
   test('empty and oversized input is refused', async () => {

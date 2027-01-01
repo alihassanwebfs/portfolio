@@ -1,7 +1,91 @@
 'use strict';
 
 (() => {
-  const { request, append, lastId } = window.ChatUI;
+  const UI = window.ChatUI;
+  const { request, lastId } = UI;
+  const threadInitial = inbox_('.thread-person .initial');
+  const tray = document.getElementById('tray');
+  const trayStatus = inbox_('.tray-status');
+  const storyFile = document.getElementById('story-file');
+  const myRing = document.getElementById('my-ring');
+  let stories = [];
+  let storiesShown = '';
+
+  function inbox_(selector) { return document.querySelector(`#inbox ${selector}`); }
+
+  const avatar = (id, name) => {
+    const circle = document.createElement('span');
+    circle.className = 'initial';
+    circle.setAttribute('aria-hidden', 'true');
+    circle.textContent = [...name][0].toUpperCase();
+    circle.style.filter = `hue-rotate(${(Number(id) * 67) % 360}deg)`;
+    return circle;
+  };
+
+  async function removeStory(story) {
+    await request(`/admin/stories/${story.id}`, { token, method: 'DELETE' });
+    trayStatus.textContent = 'Story deleted.';
+    await refresh();
+  }
+
+  function drawStories(list) {
+    stories = list;
+    myRing.classList.toggle('has-story', list.length > 0);
+    const signature = list.map((story) => story.id).join();
+    if (signature === storiesShown) return;
+    storiesShown = signature;
+    tray.replaceChildren(...list.map((story, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      const circle = document.createElement('span');
+      circle.className = 'circle';
+      const picture = document.createElement('img');
+      picture.src = window.Stories.url(story);
+      picture.alt = '';
+      circle.append(picture);
+      const hours = Math.max(1, Math.ceil((new Date(story.expires_at) - Date.now()) / 3600000));
+      button.append(circle, `${hours}h left`);
+      button.addEventListener('click', () => window.Stories.open(stories, { onDelete: removeStory, start: index }));
+      return button;
+    }));
+  }
+
+  // Shrinks the chosen photo in the browser, which also drops its hidden metadata.
+  async function shrink(file) {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1080 / bitmap.width, 1920 / bitmap.height);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#000';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    for (const quality of [0.85, 0.7, 0.5]) {
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+      if (blob.size < 1_000_000) return blob;
+    }
+    throw new Error('This picture is too large.');
+  }
+
+  storyFile.addEventListener('change', async () => {
+    const [file] = storyFile.files;
+    if (!file) return;
+    trayStatus.textContent = 'Uploading…';
+    try {
+      await request('/admin/stories', { token, file: await shrink(file) });
+      trayStatus.textContent = 'Story added. It disappears after 24 hours.';
+      await refresh();
+    } catch (problem) {
+      trayStatus.textContent = problem.name === 'InvalidStateError' ? 'Choose a picture file.' : problem.message;
+    }
+    storyFile.value = '';
+  });
+
+  myRing.addEventListener('click', () => {
+    if (stories.length) window.Stories.open(stories, { onDelete: removeStory });
+    else storyFile.click();
+  });
   const login = document.getElementById('login');
   const inbox = document.getElementById('inbox');
   const list = inbox.querySelector('ul');
@@ -26,7 +110,7 @@
   function closeThread() {
     current = null;
     log.replaceChildren();
-    sendForm.hidden = removeChat.hidden = emailLink.hidden = true;
+    sendForm.hidden = removeChat.hidden = emailLink.hidden = threadInitial.hidden = true;
     title.textContent = 'Select a chat';
   }
 
@@ -34,6 +118,8 @@
     token = null;
     closeThread();
     formsList.replaceChildren();
+    tray.replaceChildren();
+    storiesShown = '';
     sessionStorage.removeItem('inbox-token');
     clearTimeout(timer);
     list.replaceChildren();
@@ -50,11 +136,13 @@
     button.setAttribute('aria-current', String(conversation.id === current));
     const name = document.createElement('strong');
     name.textContent = conversation.name;
+    row.className = conversation.unread && conversation.id !== current ? 'unread' : '';
     const meta = document.createElement('small');
     meta.textContent = [conversation.email, when(conversation.last_message_at)].filter(Boolean).join(' · ');
     const preview = document.createElement('span');
+    preview.className = 'preview';
     preview.textContent = conversation.last_body;
-    button.append(name, meta, preview);
+    button.append(avatar(conversation.id, conversation.name), name, meta, preview);
     if (conversation.unread && conversation.id !== current) {
       const badge = document.createElement('b');
       badge.className = 'chat-badge';
@@ -64,6 +152,9 @@
     button.addEventListener('click', () => {
       current = conversation.id;
       title.textContent = conversation.name;
+      threadInitial.textContent = [...conversation.name][0].toUpperCase();
+      threadInitial.style.filter = `hue-rotate(${(Number(conversation.id) * 67) % 360}deg)`;
+      threadInitial.hidden = false;
       emailLink.textContent = conversation.email;
       emailLink.href = `mailto:${conversation.email}`;
       emailLink.hidden = !conversation.email;
@@ -124,10 +215,16 @@
     try {
       if (current) {
         const opened = current;
-        const { messages } = await request(`/admin/conversations/${opened}/messages?after=${lastId(log)}`, { token });
-        if (opened === current) append(log, messages, 'owner');
+        const read = document.hidden ? 0 : 1;
+        const result = await request(`/admin/conversations/${opened}/messages?after=${lastId(log)}&seen=${read}`, { token });
+        if (opened === current) {
+          UI.append(log, result.messages, 'owner');
+          UI.mark(log, result, 'owner');
+        }
       }
-      const { conversations } = await request('/admin/conversations', { token });
+      const active = document.hidden ? 0 : 1;
+      const { conversations } = await request(`/admin/conversations?active=${active}`, { token });
+      drawStories((await request('/admin/stories', { token })).stories);
       empty.hidden = conversations.length > 0;
       list.replaceChildren(...conversations.map(item));
       const unread = conversations.reduce((sum, c) => sum + (c.id === current ? 0 : c.unread), 0);
@@ -214,6 +311,14 @@
     forms.hidden = tab.dataset.tab !== 'forms';
   }));
 
-  document.getElementById('logout').addEventListener('click', () => signOut());
+  UI.likes(log, (id, liked) => {
+    request(`/admin/conversations/${current}/messages/${id}/like`, { token, body: { liked } })
+      .catch((problem) => { threadError.textContent = problem.message; });
+  });
+
+  document.getElementById('logout').addEventListener('click', async () => {
+    await request('/admin/offline', { token, body: {} }).catch(() => {});
+    signOut();
+  });
   if (token) open();
 })();
