@@ -125,7 +125,7 @@
 
   const hues = (i) => `hsl(${255 + Math.sin((i / count) * Math.PI * 2) * 70} 82% 60%)`;
   const colors = Array.from({ length: count }, (_, i) => hues(i));
-  const satellites = ['JavaScript', 'Node.js', 'Express', 'MySQL', 'Odoo', 'HTML', 'CSS']
+  const satellites = ['JavaScript', 'Node.js', 'Express', 'PostgreSQL', 'MySQL', 'Odoo', 'HTML', 'CSS']
     .map((label, i, all) => ({ label, phase: (i / all.length) * Math.PI * 2, lane: i % 2 }));
 
   let time = 0;
