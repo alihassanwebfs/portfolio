@@ -43,7 +43,7 @@
       glow.style.setProperty('--y', `${event.clientY}px`);
     }, { passive: true });
 
-    document.querySelectorAll('.tilt').forEach((card) => {
+    document.querySelectorAll('.tilt, .cert-card').forEach((card) => {
       card.addEventListener('pointermove', (event) => {
         if (paused) return;
         const box = card.getBoundingClientRect();

@@ -143,3 +143,72 @@ body.neo { background: #fcfcff; color: var(--ink); -webkit-font-smoothing: antia
   .neo *, .neo *::before, .neo *::after { animation: none !important; }
   .js .neo .reveal { opacity: 1; transform: none; }
 }
+
+/* ---------- Depth: everything that can be pressed or held has a 3D edge ---------- */
+html:has(body.neo) { scroll-padding-top: 96px; }
+
+/* Floating glass navigation bar */
+.neo .site-header { background: none; border: 0; backdrop-filter: none; padding-top: 10px; }
+.neo .nav { min-height: 66px; padding: 0 .8rem; border-radius: 999px; background: rgba(255, 255, 255, .82); backdrop-filter: blur(18px) saturate(1.6); border: 1px solid #fff;
+  box-shadow: 0 1px 0 #e4e1f7, 0 5px 0 #d6d1f2, 0 6px 0 #c9c3ec, 0 22px 40px rgba(60, 45, 150, .2); }
+.neo .nav-links { gap: .15rem; }
+.neo .nav-links a { padding: .4rem .65rem; font-weight: 600; font-size: .93rem; transition: transform .18s, box-shadow .18s, color .18s, background .18s; }
+.neo .nav-links a:hover, .neo .nav-links a[aria-current="true"] { background: #fff; transform: translateY(-3px); box-shadow: 0 4px 0 #cfc8f5, 0 10px 18px rgba(91, 61, 245, .18); }
+.neo .nav-links a:active { transform: translateY(1px); box-shadow: 0 1px 0 #cfc8f5; }
+.neo .nav-links a.nav-cta, .neo .nav-links a.nav-cta:hover { background: var(--navy); color: #fff; box-shadow: 0 5px 0 #05040f, 0 12px 20px rgba(30, 20, 90, .25); }
+
+/* Extruded buttons that press down */
+.neo .button { transition: transform .15s, box-shadow .15s, background .2s; }
+.neo .button.primary { box-shadow: 0 6px 0 #03020c, 0 18px 30px rgba(45, 30, 130, .28); }
+.neo .button.primary:hover { box-shadow: 0 8px 0 #3a25b8, 0 24px 36px rgba(91, 61, 245, .35); transform: translateY(-2px); }
+.neo .button.ghost, .neo .button.outline { box-shadow: 0 6px 0 #d3cef1, 0 16px 26px rgba(70, 55, 160, .14); }
+.neo .button:active { transform: translateY(5px); box-shadow: 0 1px 0 #03020c; }
+
+/* Thick glass cards, headings and blocks */
+.neo .card { box-shadow: 0 1px 0 #e6e3f8, 0 6px 0 #dbd7f4, 0 7px 0 #cdc8ee, 0 26px 50px rgba(70, 55, 160, .16), inset 0 0 0 1px var(--line); }
+.neo .grid .tilt:hover { box-shadow: 0 1px 0 #d9d1ff, 0 8px 0 #c6bbfb, 0 9px 0 #b5a8f5, 0 40px 70px rgba(91, 61, 245, .25), inset 0 0 0 1px rgba(91, 61, 245, .35); }
+.neo .section h2 { text-shadow: 0 1px 0 #d9d5f3, 0 2px 0 #d0cbee, 0 3px 0 #c6c0e9, 0 10px 18px rgba(40, 25, 110, .16); }
+.neo .hero h1 .letter { text-shadow: 0 1px 0 #d6d1f2, 0 3px 0 #cac4ec, 0 5px 0 #bfb8e6, 0 14px 22px rgba(40, 25, 110, .2); }
+.neo .stats div { box-shadow: 0 6px 0 #d6d1f2, 0 18px 30px rgba(70, 55, 160, .15); transition: transform .2s; }
+.neo .stats div:hover { transform: translateY(-5px) rotate(-2deg); }
+.neo .tags li { box-shadow: 0 3px 0 #ddd9f4; }
+.neo .field input, .neo .field textarea, .neo .chat-start input, .neo .chat-start textarea, .neo .chat-send input { box-shadow: inset 0 3px 7px rgba(50, 35, 120, .12); }
+.neo .chat-toggle { box-shadow: 0 6px 0 #03020c, 0 18px 30px rgba(30, 20, 90, .35); }
+.neo .chat-panel { box-shadow: 0 8px 0 #cdc8ee, 0 34px 70px rgba(30, 20, 90, .35); }
+.neo .ticker { transform: perspective(700px) rotateX(16deg); box-shadow: 0 8px 0 #dbd7f4, 0 24px 34px rgba(70, 55, 160, .18); }
+
+/* 3D floor: a perspective wall of lines receding into the page */
+.backdrop::after { content: ""; position: absolute; left: -60%; right: -60%; bottom: 0; height: 48vh; background:
+  linear-gradient(rgba(91, 61, 245, .16) 1px, transparent 1px) 0 0 / 64px 64px,
+  linear-gradient(90deg, rgba(91, 61, 245, .16) 1px, transparent 1px) 0 0 / 64px 64px;
+  transform: perspective(460px) rotateX(64deg); transform-origin: bottom;
+  -webkit-mask-image: linear-gradient(transparent, #000); mask-image: linear-gradient(transparent, #000); animation: floor 4s linear infinite; }
+@keyframes floor { to { background-position: 0 64px, 0 0; } }
+
+/* Certificate in a floating 3D frame */
+.certificate { display: grid; grid-template-columns: 1fr 1.35fr; gap: 3rem; align-items: center; }
+.cert-stage { perspective: 1200px; }
+.cert-float { animation: sway 9s ease-in-out infinite; transform-style: preserve-3d; }
+.cert-card { display: block; width: 100%; padding: 14px; border: 0; border-radius: 22px; cursor: zoom-in; position: relative; isolation: isolate;
+  background: linear-gradient(135deg, #7c5cff, #ec4899, #22b8e6, #7c5cff); background-size: 300% 300%; animation: sheen 8s linear infinite;
+  box-shadow: 0 10px 0 #4a34b8, 0 44px 70px rgba(60, 40, 160, .35);
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .2s ease-out; }
+.cert-card img { display: block; width: 100%; height: auto; border-radius: 12px; }
+.cert-card::after { content: ""; position: absolute; inset: 14px; border-radius: 12px; pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .55) 50%, transparent 65%) 200% 0 / 250% 100%; animation: shine 5s ease-in-out infinite; }
+.cert-badge { position: absolute; right: -10px; top: -18px; z-index: 1; display: grid; place-items: center; width: 92px; height: 92px; border-radius: 50%; color: #fff; text-align: center; font: 700 .85rem/1.2 var(--display);
+  background: radial-gradient(circle at 32% 28%, #b9a8ff, #5b3df5 65%, #3a22b5); box-shadow: 0 8px 0 #2b1990, 0 20px 30px rgba(50, 30, 150, .4); transform: translateZ(60px); animation: bob 4s ease-in-out infinite; pointer-events: none; }
+.neo dialog.cert-dialog { width: min(1000px, 100% - 2rem); padding: 1rem; background: #fff; }
+.cert-dialog img { display: block; width: 100%; height: auto; max-height: 75vh; object-fit: contain; margin-bottom: 1rem; }
+
+@keyframes sway { 0%, 100% { transform: rotateY(-11deg) rotateX(5deg) translateY(0); } 50% { transform: rotateY(9deg) rotateX(-3deg) translateY(-14px); } }
+@keyframes sheen { to { background-position: 300% 0; } }
+@keyframes shine { 0%, 40% { background-position: 200% 0; } 80%, 100% { background-position: -100% 0; } }
+@keyframes bob { 50% { translate: 0 -10px; } }
+
+@media (max-width: 1100px) {
+  .neo .nav-toggle { display: block; }
+  .neo .nav-links { position: absolute; top: calc(100% + 10px); left: 0; right: 0; display: none; flex-direction: column; align-items: stretch; gap: .3rem; padding: 1rem; border-radius: 24px; background: #fff; box-shadow: var(--lift); max-height: calc(100vh - 110px); overflow-y: auto; }
+  .neo .nav-links.open { display: flex; }
+}
+@media (max-width: 960px) { .certificate { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; } .cert-badge { right: 0; width: 76px; height: 76px; font-size: .75rem; } }
