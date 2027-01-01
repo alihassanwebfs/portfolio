@@ -1,0 +1,147 @@
+/* "Orbit" theme for the public page. The admin panel does not load this file. */
+@font-face { font-family: "Space Grotesk"; src: url("../assets/fonts/space-grotesk-500.woff2") format("woff2"); font-weight: 400 600; font-display: swap; }
+@font-face { font-family: "Space Grotesk"; src: url("../assets/fonts/space-grotesk-700.woff2") format("woff2"); font-weight: 700 900; font-display: swap; }
+
+:root {
+  --bg: #07060f;
+  --lime: #c8ff3d;
+  --violet: #8b5cff;
+  --pink: #ff4ecd;
+  --cyan: #36e6ff;
+  --navy: #fff;
+  --ink: #e9e7f5;
+  --muted: #a9a5c2;
+  --teal: var(--lime);
+  --teal-bright: var(--cyan);
+  --soft: rgba(255, 255, 255, .06);
+  --line: rgba(255, 255, 255, .12);
+  --radius: 22px;
+  --display: "Space Grotesk", var(--font);
+  color-scheme: dark;
+}
+
+body.neo { background: var(--bg); color: var(--ink); overflow-x: clip; }
+.neo h1, .neo h2, .neo h3, .neo .brand, .neo .button, .neo .eyebrow { font-family: var(--display); }
+
+/* Aurora, grid floor and cursor glow sit behind everything */
+.backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.backdrop::before { content: ""; position: absolute; inset: -30%; background:
+  radial-gradient(35% 30% at 20% 30%, rgba(139, 92, 255, .33), transparent 70%),
+  radial-gradient(30% 30% at 80% 25%, rgba(255, 78, 205, .22), transparent 70%),
+  radial-gradient(35% 35% at 60% 80%, rgba(54, 230, 255, .18), transparent 70%);
+  animation: aurora 18s ease-in-out infinite alternate; }
+.backdrop::after { content: ""; position: absolute; left: -50%; right: -50%; bottom: 0; height: 55vh; background:
+  linear-gradient(rgba(139, 92, 255, .22) 1px, transparent 1px) 0 0 / 60px 60px,
+  linear-gradient(90deg, rgba(139, 92, 255, .22) 1px, transparent 1px) 0 0 / 60px 60px;
+  transform: perspective(420px) rotateX(62deg); transform-origin: bottom;
+  -webkit-mask-image: linear-gradient(transparent, #000); mask-image: linear-gradient(transparent, #000); opacity: .6; }
+.glow { position: fixed; left: 0; top: 0; width: 420px; height: 420px; margin: -210px 0 0 -210px; border-radius: 50%; background: radial-gradient(circle, rgba(200, 255, 61, .1), transparent 65%); pointer-events: none; z-index: -1; transform: translate(var(--x, -500px), var(--y, -500px)); }
+.progress { position: fixed; left: 0; top: 0; height: 3px; width: 100%; z-index: 40; background: linear-gradient(90deg, var(--lime), var(--cyan), var(--violet), var(--pink)); transform-origin: left; transform: scaleX(var(--p, 0)); }
+
+.neo .site-header { background: rgba(7, 6, 15, .72); border-bottom: 1px solid var(--line); }
+.neo .brand-photo { border-color: var(--lime); }
+.neo .nav-links a.nav-cta { background: var(--lime); color: #0b0a12; font-weight: 700; }
+@media (max-width: 960px) { .neo .nav-links { background: #0d0b1a; } }
+
+.neo .button { border-radius: 999px; }
+.neo .button.primary { background: var(--lime); color: #0b0a12; box-shadow: 0 0 28px rgba(200, 255, 61, .35); }
+.neo .button.primary:hover { background: #dcff7d; }
+.neo .button.ghost { border-color: var(--line); background: var(--soft); }
+.neo .button.outline:hover { color: #0b0a12; }
+
+/* Hero */
+.neo .hero { background: none; border: 0; padding: clamp(2.5rem, 6vw, 5rem) 0 3rem; color: var(--muted); }
+.neo .hero-grid { grid-template-columns: 1.1fr 1fr; gap: 1rem; }
+.neo .hero h1 { font-size: clamp(2.9rem, 8vw, 5.6rem); line-height: .95; text-transform: uppercase; letter-spacing: -.03em; }
+.neo h1 span { display: block; }
+.neo h1 .gradient { background: linear-gradient(100deg, var(--lime), var(--cyan), var(--violet), var(--pink), var(--lime)); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 9s linear infinite; }
+.neo .hero-role { color: #fff; font-family: var(--display); }
+.pill { display: inline-flex; align-items: center; gap: .55rem; padding: .4rem .95rem; border: 1px solid var(--line); border-radius: 999px; background: var(--soft); color: #fff; font-size: .85rem; }
+.pill::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 4px rgba(200, 255, 61, .2); }
+.stats { display: flex; flex-wrap: wrap; gap: .8rem; margin: 2rem 0 0; }
+.stats div { min-width: 130px; padding: .8rem 1.1rem; border: 1px solid var(--line); border-radius: 18px; background: var(--soft); }
+.stats dt { font: 700 2rem/1 var(--display); color: var(--lime); }
+.stats dd { margin: 0; font-size: .82rem; }
+
+.stage { position: relative; height: clamp(390px, 48vw, 560px); min-width: 0; perspective: 1000px; display: grid; place-items: center; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.holo { position: relative; z-index: 1; width: clamp(170px, 18vw, 220px); padding: 6px; border-radius: 30px; background: conic-gradient(from var(--angle, 0deg), var(--lime), var(--cyan), var(--violet), var(--pink), var(--lime)); box-shadow: 0 30px 70px rgba(139, 92, 255, .45); transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .15s; animation: spin-border 6s linear infinite, float 6s ease-in-out infinite; }
+.holo img { display: block; width: 100%; aspect-ratio: 208 / 234; object-fit: cover; border-radius: 24px; }
+.holo figcaption { padding: .55rem 0 .25rem; text-align: center; font: 700 .85rem var(--display); color: #0b0a12; background: var(--lime); border-radius: 16px; margin-top: 6px; }
+
+/* Ticker */
+.ticker { overflow: hidden; border-block: 1px solid var(--line); background: var(--lime); color: #0b0a12; transform: rotate(-1.4deg) scale(1.03); }
+.ticker ul { display: flex; width: max-content; gap: 2.5rem; margin: 0; padding: .7rem 0; list-style: none; font: 700 1.1rem var(--display); text-transform: uppercase; animation: marquee 28s linear infinite; }
+.ticker li::after { content: "✦"; margin-left: 2.5rem; }
+
+/* Sections and cards */
+.neo .section.alt { background: rgba(255, 255, 255, .025); }
+.neo .section h2 { font-size: clamp(2rem, 5vw, 3.2rem); letter-spacing: -.02em; }
+.neo .eyebrow { display: inline-block; color: var(--cyan); }
+.neo .card, .neo dialog { background: linear-gradient(160deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .03)); border: 1px solid var(--line); color: var(--ink); }
+.neo dialog { background: #12101f; }
+.neo .card a:not(.button) { color: var(--cyan); }
+.neo .project { border-top: 1px solid var(--line); }
+.neo .timeline { border-left: 4px solid var(--violet); }
+.tilt { position: relative; transform-style: preserve-3d; }
+.neo .tilt, .js .neo .tilt.visible, .neo .tilt.visible, .neo .grid .tilt:hover { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+.tilt::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(260px circle at var(--mx, -300px) var(--my, -300px), rgba(200, 255, 61, .14), transparent 60%); }
+.neo .grid .card:hover { border-color: var(--violet); box-shadow: 0 24px 60px rgba(139, 92, 255, .28); }
+.js .neo .reveal { opacity: 0; transform: perspective(900px) rotateX(14deg) translateY(50px); transition: opacity .7s, transform .7s cubic-bezier(.2, .8, .2, 1); }
+.js .neo .reveal.visible { opacity: 1; }
+.js .neo .reveal.visible:not(.tilt) { transform: none; }
+.js .neo .tilt.visible { transition: opacity .7s, transform .15s, box-shadow .25s; }
+
+.featured { display: grid; grid-template-columns: 1.25fr 1fr; gap: 2rem; align-items: center; margin-bottom: 1.25rem; }
+.featured .shot { display: block; transform: perspective(900px) rotateY(9deg); transition: transform .4s; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); box-shadow: -20px 30px 60px rgba(0, 0, 0, .5); }
+.featured .shot:hover { transform: perspective(900px) rotateY(0) scale(1.02); }
+.featured img { display: block; width: 100%; height: auto; }
+
+/* Spinning skill cube */
+.cube-wrap { perspective: 700px; width: 150px; height: 150px; margin: 2.5rem auto 1rem; }
+.cube { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; animation: cube 16s linear infinite; }
+.cube span { position: absolute; inset: 0; display: grid; place-items: center; font: 700 1.35rem var(--display); color: #fff; border: 2px solid var(--cyan); background: rgba(139, 92, 255, .2); border-radius: 14px; }
+.cube span:nth-child(1) { transform: translateZ(75px); }
+.cube span:nth-child(2) { transform: rotateY(180deg) translateZ(75px); }
+.cube span:nth-child(3) { transform: rotateY(90deg) translateZ(75px); }
+.cube span:nth-child(4) { transform: rotateY(-90deg) translateZ(75px); }
+.cube span:nth-child(5) { transform: rotateX(90deg) translateZ(75px); }
+.cube span:nth-child(6) { transform: rotateX(-90deg) translateZ(75px); }
+
+/* Contact, chat and footer */
+.neo .contact { background: linear-gradient(160deg, rgba(139, 92, 255, .22), rgba(255, 78, 205, .08)); }
+.neo .field input, .neo .field textarea, .neo .chat-start input, .neo .chat-start textarea, .neo .chat-send input { background: rgba(0, 0, 0, .35); color: #fff; border-color: rgba(255, 255, 255, .25); }
+.neo .error, .neo .chat-error, .neo .form-status.failure { color: #ff9d9d; }
+.neo .form-status.success { color: var(--lime); }
+.neo .chat-panel { background: #100e1d; border: 1px solid var(--line); }
+.neo .chat-head { background: linear-gradient(100deg, #2a1a5e, #4a1650); }
+.neo .chat-log { background: transparent; }
+.neo .bubble.mine { background: var(--lime); color: #0b0a12; }
+.neo .bubble.theirs { background: #26223b; }
+.neo .chat-toggle { border-color: #0b0a12; }
+.neo .site-footer { background: #05040a; }
+.motion-toggle { font: inherit; background: none; border: 1px solid var(--line); border-radius: 999px; color: #fff; padding: .2rem .9rem; cursor: pointer; }
+
+@keyframes aurora { to { transform: translate3d(8%, -6%, 0) rotate(12deg); } }
+@keyframes shine { to { background-position: 300% 0; } }
+@property --angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes spin-border { to { --angle: 360deg; } }
+@keyframes float { 50% { translate: 0 -14px; } }
+@keyframes marquee { to { transform: translateX(-50%); } }
+@keyframes cube { from { transform: rotateX(-18deg) rotateY(0); } to { transform: rotateX(-18deg) rotateY(360deg); } }
+
+@media (max-width: 960px) {
+  .neo .hero-grid, .featured { grid-template-columns: minmax(0, 1fr); }
+  .featured .shot { transform: none; }
+}
+
+/* Visitor pressed "Pause motion", or the system asks for reduced motion */
+.still *, .still *::before, .still *::after { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) {
+  .neo *, .neo *::before, .neo *::after { animation: none !important; }
+  .js .neo .reveal { opacity: 1; transform: none; }
+}
+
+/* The tilted ticker and 3D cards must not cause sideways scrolling. */
+html:has(body.neo) { overflow-x: clip; }
+.neo main { overflow-x: clip; }

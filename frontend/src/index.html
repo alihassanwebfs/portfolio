@@ -5,18 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Muhammad Ali Hassan | Junior Full Stack Developer, Karachi</title>
   <meta name="description" content="Muhammad Ali Hassan is a junior full stack web developer in Karachi, Pakistan, working with JavaScript, Node.js, Express.js, MySQL and Odoo.">
-  <meta name="theme-color" content="#15223b">
+  <meta name="theme-color" content="#07060f">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Muhammad Ali Hassan | Junior Full Stack Developer">
   <meta property="og:description" content="Portfolio of a junior full stack web developer based in Karachi, Pakistan.">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/theme.css">
   <script src="js/config.js" defer></script>
   <script src="js/main.js" defer></script>
   <script src="js/chat-common.js" defer></script>
   <script src="js/chat.js" defer></script>
+  <script src="js/effects.js" defer></script>
 </head>
-<body>
+<body class="neo">
+  <div class="backdrop" aria-hidden="true"></div>
+  <div class="glow" aria-hidden="true"></div>
+  <div class="progress" aria-hidden="true"></div>
   <a class="skip-link" href="#main">Skip to content</a>
 
   <header class="site-header">
@@ -41,8 +46,8 @@
     <section class="hero" id="home">
       <div class="container hero-grid">
         <div>
-          <p class="eyebrow">Karachi, Pakistan</p>
-          <h1>Muhammad<br>Ali Hassan</h1>
+          <p class="pill">Karachi, Pakistan</p>
+          <h1><span>Muhammad</span> <span class="gradient">Ali Hassan</span></h1>
           <p class="hero-role">Junior Full Stack Web Developer</p>
           <p class="hero-text">I build web applications with JavaScript, Node.js, Express.js and MySQL, and I also work with Odoo.</p>
           <div class="actions">
@@ -50,23 +55,32 @@
             <a class="button ghost" href="#projects">View projects</a>
             <a class="button ghost" href="#contact">Get in touch</a>
           </div>
-        </div>
-        <aside class="hero-card" aria-label="At a glance">
-          <h2>At a glance</h2>
-          <dl>
+          <dl class="stats">
             <div><dt>3</dt><dd>years of experience</dd></div>
-            <div><dt>2</dt><dd>featured web projects</dd></div>
+            <div><dt>3</dt><dd>featured web projects</dd></div>
             <div><dt>JS</dt><dd>front to back, plus Odoo</dd></div>
           </dl>
-        </aside>
+        </div>
+        <div class="stage">
+          <canvas id="orbit" aria-hidden="true"></canvas>
+          <figure class="holo">
+            <img src="assets/profile.jpg" alt="Muhammad Ali Hassan" width="208" height="234">
+            <figcaption>&lt;full-stack /&gt;</figcaption>
+          </figure>
+        </div>
       </div>
     </section>
+
+    <div class="ticker" aria-hidden="true"><ul><li>JavaScript</li><li>Node.js</li><li>Express.js</li><li>MySQL</li><li>Odoo</li><li>HTML5</li><li>CSS3</li><li>Responsive design</li><li>JavaScript</li><li>Node.js</li><li>Express.js</li><li>MySQL</li><li>Odoo</li><li>HTML5</li><li>CSS3</li><li>Responsive design</li></ul></div>
 
     <section class="section" id="about">
       <div class="container two-col reveal">
         <header class="section-head">
           <p class="eyebrow">About me</p>
           <h2>Curious, careful and keen to learn</h2>
+          <div class="cube-wrap" aria-hidden="true">
+            <div class="cube"><span>JS</span><span>Node</span><span>SQL</span><span>Odoo</span><span>HTML</span><span>CSS</span></div>
+          </div>
         </header>
         <div>
           <p>I am a full stack web developer from Karachi, Sindh, currently working as a Junior Full Stack Developer at BusinessGrid. I completed a web development course at Saylani and have practised building applications with HTML, CSS, JavaScript, Node.js, Express.js and MySQL through hands-on projects.</p>
@@ -82,10 +96,10 @@
           <h2>What I work with</h2>
         </header>
         <div class="grid four">
-          <article class="card reveal"><h3>Frontend</h3><ul class="tags"><li>HTML5</li><li>CSS3</li><li>JavaScript</li><li>Responsive design</li></ul></article>
-          <article class="card reveal"><h3>Backend</h3><ul class="tags"><li>Node.js</li><li>Express.js</li></ul></article>
-          <article class="card reveal"><h3>Database and ERP</h3><ul class="tags"><li>MySQL</li><li>Odoo</li></ul></article>
-          <article class="card reveal"><h3>Tools</h3><ul class="tags"><li>VS Code</li><li>npm</li><li>MySQL Workbench</li></ul></article>
+          <article class="card reveal tilt"><h3>Frontend</h3><ul class="tags"><li>HTML5</li><li>CSS3</li><li>JavaScript</li><li>Responsive design</li></ul></article>
+          <article class="card reveal tilt"><h3>Backend</h3><ul class="tags"><li>Node.js</li><li>Express.js</li></ul></article>
+          <article class="card reveal tilt"><h3>Database and ERP</h3><ul class="tags"><li>MySQL</li><li>Odoo</li></ul></article>
+          <article class="card reveal tilt"><h3>Tools</h3><ul class="tags"><li>VS Code</li><li>npm</li><li>MySQL Workbench</li></ul></article>
         </div>
       </div>
     </section>
@@ -96,15 +110,27 @@
           <p class="eyebrow">Projects</p>
           <h2>Hands-on work</h2>
         </header>
+        <article class="card featured reveal">
+          <a class="shot" href="https://meridian-hcm.vercel.app/" target="_blank" rel="noopener noreferrer">
+            <img src="assets/meridian.jpg" alt="Meridian HCM welcome screen with a 3D orbit graphic and sign-in options" width="1280" height="800" loading="lazy">
+          </a>
+          <div>
+            <p class="project-type">Featured · Human capital management</p>
+            <h3>Meridian HCM</h3>
+            <p>A private workspace for people, time, leave and payroll, with separate HR, employee, CEO and CFO accounts.</p>
+            <ul class="tags"><li>Role-based access</li><li>Time &amp; leave</li><li>Payroll</li><li>AI assistant</li></ul>
+            <a class="button primary" href="https://meridian-hcm.vercel.app/" target="_blank" rel="noopener noreferrer">Visit live site<span class="sr-only">: Meridian HCM</span></a>
+          </div>
+        </article>
         <div class="grid two">
-          <article class="card project reveal">
+          <article class="card project reveal tilt">
             <p class="project-type">E-commerce website</p>
             <h3>Waqt Watches</h3>
             <p>A watch-store web application, covering the website interface and server setup.</p>
             <ul class="tags"><li>HTML</li><li>CSS</li><li>JavaScript</li><li>Node.js</li><li>Express.js</li><li>MySQL</li></ul>
             <button class="button outline" type="button" data-dialog="dialog-waqt">Project details<span class="sr-only">: Waqt Watches</span></button>
           </article>
-          <article class="card project reveal">
+          <article class="card project reveal tilt">
             <p class="project-type">Human capital management</p>
             <h3>HCM Lite</h3>
             <p>An HR-focused web application with a dashboard and related workflows.</p>
@@ -140,7 +166,7 @@
           <p class="eyebrow">Work experience</p>
           <h2>Where I work</h2>
         </header>
-        <article class="card timeline">
+        <article class="card timeline tilt">
           <h3>Junior Full Stack Developer</h3>
           <p class="meta"><a href="https://businessgrid.tech/" target="_blank" rel="noopener noreferrer">BusinessGrid</a> · 3 years of experience</p>
           <p>Part of a team working on Odoo development, business systems and web solutions.</p>
@@ -154,7 +180,7 @@
           <p class="eyebrow">Education</p>
           <h2>Training</h2>
         </header>
-        <article class="card timeline">
+        <article class="card timeline tilt">
           <h3>Web Development Course</h3>
           <p class="meta">Saylani · Graduate</p>
           <p>Practical training in building web applications.</p>
@@ -169,9 +195,9 @@
           <h2>How I can help</h2>
         </header>
         <div class="grid three">
-          <article class="card reveal"><h3>Responsive websites</h3><p>Clean interfaces in HTML, CSS and JavaScript that work on phones, tablets and desktops.</p></article>
-          <article class="card reveal"><h3>Web applications</h3><p>Node.js and Express.js backends connected to a database, with forms and dashboards.</p></article>
-          <article class="card reveal"><h3>Odoo work</h3><p>Help with Odoo-based business systems and websites.</p></article>
+          <article class="card reveal tilt"><h3>Responsive websites</h3><p>Clean interfaces in HTML, CSS and JavaScript that work on phones, tablets and desktops.</p></article>
+          <article class="card reveal tilt"><h3>Web applications</h3><p>Node.js and Express.js backends connected to a database, with forms and dashboards.</p></article>
+          <article class="card reveal tilt"><h3>Odoo work</h3><p>Help with Odoo-based business systems and websites.</p></article>
         </div>
       </div>
     </section>
@@ -232,6 +258,7 @@
         <li><a href="tel:+923292234124">Phone</a></li>
         <li><a href="https://wa.me/923292234124?text=Hi%20Ali%2C%20I%20would%20like%20to%20hire%20you." target="_blank" rel="noopener noreferrer">WhatsApp</a></li>
         <li><a href="#home">Back to top</a></li>
+        <li><button class="motion-toggle" type="button" hidden>Pause motion</button></li>
       </ul>
     </div>
   </footer>
